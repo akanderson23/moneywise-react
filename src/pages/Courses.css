@@ -91,3 +91,9 @@
         grid-template-columns: repeat(3, 1fr);
     }
 }
+
+/* Add a Course */
+.courses .courses-add {
+    max-width: 960px;
+    margin: 0 auto;
+}

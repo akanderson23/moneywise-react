@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import PageHero from '../components/PageHero'
+import SectionTitle from '../components/SectionTitle'
 import CourseCard from '../components/CourseCard'
+import CourseModal from '../components/CourseModal'
 import FilterButton from '../components/FilterButton'
+import AddCourseForm from '../components/AddCourseForm'
 import Cta from '../components/Cta'
+import { SERVER_URL, CATEGORIES } from '../courseOptions'
 import './Courses.css'
 
-// the live render server; set VITE_SERVER_URL to test against a local one
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'https://moneywise-server-plb5.onrender.com'
-
-const categories = ['All', 'Budgeting', 'Investing', 'Debt', 'Retirement', 'Taxes']
+const filters = ['All', ...CATEGORIES]
 
 function Courses() {
   const [courses, setCourses] = useState([])
@@ -16,6 +17,7 @@ function Courses() {
   const [failed, setFailed] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [searchText, setSearchText] = useState('')
+  const [openCourse, setOpenCourse] = useState(null)
 
   // pull the course list from the server when the page opens
   useEffect(() => {
@@ -34,6 +36,17 @@ function Courses() {
     getCourses()
   }, [])
 
+  // a new course goes into state, so the grid updates right away
+  const addCourse = (course) => {
+    setCourses([...courses, course])
+    setSelectedCategory('All')
+    setSearchText('')
+  }
+
+  const closeCourse = useCallback(() => setOpenCourse(null), [])
+
+  const courseImage = (course) => `${SERVER_URL}/${course.img_name}`
+
   const showingCourses = courses.filter((course) => {
     const matchesCategory = selectedCategory === 'All' || course.category === selectedCategory
     const matchesSearch = course.title.toLowerCase().includes(searchText.toLowerCase())
@@ -51,7 +64,7 @@ function Courses() {
       <section className="courses-filter-bar">
         <div className="container">
           <ul className="courses-filter-list">
-            {categories.map((category) => (
+            {filters.map((category) => (
               <FilterButton
                 key={category}
                 title={category}
@@ -101,11 +114,22 @@ function Courses() {
                 lessons={course.lessons}
                 level={course.level}
                 description={course.description}
-                image={`${SERVER_URL}/${course.img_name}`}
-                link={course.link}
+                image={courseImage(course)}
+                onSelect={() => setOpenCourse(course)}
               />
             ))}
           </div>
+        </div>
+      </section>
+
+      <section id="add-course" className="section border-top">
+        <div className="container courses-add">
+          <SectionTitle
+            eyebrow="Teach With MoneyWise"
+            title="Add a Course"
+            text="Have a lesson plan that helps people manage money? Share the details below and it will be added to the catalog right away."
+          />
+          <AddCourseForm onCourseAdded={addCourse} />
         </div>
       </section>
 
@@ -117,6 +141,8 @@ function Courses() {
         link="/courses"
         border
       />
+
+      {openCourse && <CourseModal course={openCourse} image={courseImage(openCourse)} onClose={closeCourse} />}
     </div>
   )
 }

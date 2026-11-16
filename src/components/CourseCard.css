@@ -5,6 +5,41 @@
     border: 1px solid var(--border);
     border-radius: 16px;
     overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.course-card:hover {
+    border-color: var(--gold);
+    box-shadow: 0 8px 24px rgba(11, 34, 64, 0.08);
+    transform: translateY(-2px);
+}
+
+/* the image, title, and details button all open the course popup */
+.course-card button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.course-card .course-card-image-button {
+    display: block;
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+.course-card h3 button {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--navy);
+    font-size: inherit;
+    font-weight: inherit;
+    text-align: left;
+}
+
+.course-card h3 button:hover {
+    color: var(--gold);
 }
 
 .course-card .course-card-image {
@@ -49,11 +84,6 @@
 .course-card h3 {
     font-size: 24px;
     margin-top: 12px;
-}
-
-.course-card h3 a {
-    color: var(--navy);
-    text-decoration: none;
 }
 
 .course-card .course-card-instructor {
