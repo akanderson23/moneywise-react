@@ -4,7 +4,7 @@ import SectionTitle from '../components/SectionTitle'
 import CourseCard from '../components/CourseCard'
 import CourseModal from '../components/CourseModal'
 import FilterButton from '../components/FilterButton'
-import AddCourseForm from '../components/AddCourseForm'
+import CourseForm from '../components/CourseForm'
 import Cta from '../components/Cta'
 import { SERVER_URL, CATEGORIES } from '../courseOptions'
 import './Courses.css'
@@ -18,6 +18,7 @@ function Courses() {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [searchText, setSearchText] = useState('')
   const [openCourse, setOpenCourse] = useState(null)
+  const [notice, setNotice] = useState(null)
 
   // pull the course list from the server when the page opens
   useEffect(() => {
@@ -41,6 +42,24 @@ function Courses() {
     setCourses([...courses, course])
     setSelectedCategory('All')
     setSearchText('')
+  }
+
+  // swap in the edited course so the card and popup show the new details
+  const updateCourse = (updated) => {
+    setCourses(courses.map((course) => (course._id === updated._id ? updated : course)))
+    setOpenCourse(updated)
+  }
+
+  // take the deleted course out of state and let the user know it worked
+  const removeCourse = (deleted) => {
+    setCourses(courses.filter((course) => course._id !== deleted._id))
+    setOpenCourse(null)
+    setNotice(`"${deleted.title}" was deleted from the catalog.`)
+  }
+
+  const openDetails = (course) => {
+    setNotice(null)
+    setOpenCourse(course)
   }
 
   const closeCourse = useCallback(() => setOpenCourse(null), [])
@@ -99,6 +118,13 @@ function Courses() {
             <p className="courses-message" role="alert">Sorry, the courses could not be loaded. Please try again later.</p>
           )}
 
+          {notice && (
+            <div className="courses-notice" role="status">
+              <p>{notice}</p>
+              <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">&times;</button>
+            </div>
+          )}
+
           {!loading && !failed && showingCourses.length === 0 && (
             <p className="courses-message">No courses match your search.</p>
           )}
@@ -115,7 +141,7 @@ function Courses() {
                 level={course.level}
                 description={course.description}
                 image={courseImage(course)}
-                onSelect={() => setOpenCourse(course)}
+                onSelect={() => openDetails(course)}
               />
             ))}
           </div>
@@ -129,7 +155,7 @@ function Courses() {
             title="Add a Course"
             text="Have a lesson plan that helps people manage money? Share the details below and it will be added to the catalog right away."
           />
-          <AddCourseForm onCourseAdded={addCourse} />
+          <CourseForm onSaved={addCourse} />
         </div>
       </section>
 
@@ -142,7 +168,15 @@ function Courses() {
         border
       />
 
-      {openCourse && <CourseModal course={openCourse} image={courseImage(openCourse)} onClose={closeCourse} />}
+      {openCourse && (
+        <CourseModal
+          course={openCourse}
+          image={courseImage(openCourse)}
+          onClose={closeCourse}
+          onUpdated={updateCourse}
+          onDeleted={removeCourse}
+        />
+      )}
     </div>
   )
 }

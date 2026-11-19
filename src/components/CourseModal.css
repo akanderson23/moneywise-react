@@ -136,6 +136,104 @@
     cursor: pointer;
 }
 
+/* Success and Error Messages */
+.course-modal .course-modal-message {
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+}
+
+.course-modal .course-modal-message.success {
+    background-color: #E7F4EA;
+    color: #1E6B34;
+}
+
+.course-modal .course-modal-message.error {
+    background-color: #FBE9E7;
+    color: #A3271C;
+}
+
+/* Edit and Delete */
+.course-modal .course-modal-manage,
+.course-modal .course-modal-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    padding-top: 20px;
+    margin-top: 28px;
+}
+
+.course-modal .course-modal-manage p {
+    color: var(--muted-text);
+}
+
+.course-modal .course-modal-confirm {
+    background-color: #FBE9E7;
+    border: 1px solid #F2C4BE;
+    border-radius: 12px;
+    color: #A3271C;
+    font-weight: 500;
+    padding: 16px;
+}
+
+.course-modal .course-modal-manage-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.course-modal .course-modal-text-button,
+.course-modal .course-modal-delete-button {
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 14px;
+    cursor: pointer;
+}
+
+.course-modal .course-modal-text-button {
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    color: var(--navy);
+}
+
+.course-modal .course-modal-text-button:hover {
+    border-color: var(--navy);
+}
+
+.course-modal .course-modal-text-button.danger {
+    color: #A3271C;
+}
+
+.course-modal .course-modal-text-button.danger:hover {
+    border-color: #A3271C;
+}
+
+.course-modal .course-modal-delete-button {
+    background-color: #A3271C;
+    border: 1px solid #A3271C;
+    color: var(--white);
+}
+
+.course-modal .course-modal-delete-button:hover {
+    background-color: #8A1F16;
+}
+
+.course-modal button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.course-modal .course-modal-form {
+    margin-top: 28px;
+}
+
 @keyframes course-modal-fade {
     from {
         opacity: 0;

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import FormField from './FormField'
 import { SERVER_URL, CATEGORIES, LEVELS } from '../courseOptions'
-import './AddCourseForm.css'
+import './CourseForm.css'
 
 const emptyCourse = {
   title: '',
@@ -12,6 +12,17 @@ const emptyCourse = {
   lessons: '',
   description: '',
 }
+
+// only the fields the form edits (the server sets _id and img_name)
+const formValues = (course) => ({
+  title: course.title,
+  category: course.category,
+  instructor: course.instructor,
+  level: course.level,
+  duration: course.duration,
+  lessons: String(course.lessons),
+  description: course.description,
+})
 
 // same rules as the joi schema on the server
 const validate = (course) => {
@@ -32,11 +43,15 @@ const validate = (course) => {
   return errors
 }
 
-function AddCourseForm({ onCourseAdded }) {
-  const [course, setCourse] = useState(emptyCourse)
+// adds a new course, or edits one when a course is passed in
+function CourseForm({ course: editing, onSaved, onCancel }) {
+  const [course, setCourse] = useState(editing ? formValues(editing) : emptyCourse)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState(null)
   const [sending, setSending] = useState(false)
+
+  // the add form and an edit form can be on the page together, so ids need a prefix
+  const idPrefix = editing ? `edit-${editing._id}` : 'add'
 
   // update one field and clear its error while the user fixes it
   const handleChange = (e) => {
@@ -57,51 +72,53 @@ function AddCourseForm({ onCourseAdded }) {
     }
 
     setSending(true)
-    setStatus({ type: 'sending', text: 'Adding your course...' })
+    setStatus({ type: 'sending', text: editing ? 'Saving your changes...' : 'Adding your course...' })
 
     try {
-      const response = await fetch(`${SERVER_URL}/api/courses`, {
-        method: 'POST',
+      const response = await fetch(editing ? `${SERVER_URL}/api/courses/${editing._id}` : `${SERVER_URL}/api/courses`, {
+        method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...course, lessons: Number(course.lessons) }),
       })
       const result = await response.json()
 
-      if (response.ok && result.success) {
-        onCourseAdded(result.course)
-        setCourse(emptyCourse)
-        setStatus({ type: 'success', text: `"${result.course.title}" was added to the catalog above.` })
+      if (response.status === 200 && result.success) {
+        onSaved(result.course)
+        if (!editing) {
+          setCourse(emptyCourse)
+          setStatus({ type: 'success', text: `"${result.course.title}" was added to the catalog above.` })
+        }
       } else {
-        setStatus({ type: 'error', text: `The server could not add the course: ${result.message}` })
+        setStatus({ type: 'error', text: `The server could not save the course: ${result.message}` })
       }
     } catch (error) {
       console.log(error)
-      setStatus({ type: 'error', text: 'Sorry, the course could not be added. Please try again.' })
+      setStatus({ type: 'error', text: 'Sorry, the course could not be saved. Please try again.' })
     }
 
     setSending(false)
   }
 
-  // connects each input to its error message for screen readers
+  // connects each input to its label and error message
   const fieldProps = (name) => ({
-    id: `course-${name}`,
+    id: `${idPrefix}-${name}`,
     name,
     value: course[name],
     onChange: handleChange,
     'aria-invalid': errors[name] ? true : undefined,
-    'aria-describedby': errors[name] ? `course-${name}-error` : undefined,
+    'aria-describedby': errors[name] ? `${idPrefix}-${name}-error` : undefined,
   })
 
   return (
-    <form className="add-course-form card" onSubmit={handleSubmit} noValidate>
-      <div className="add-course-form-grid">
-        <FormField label="Course Title" id="course-title" error={errors.title}>
+    <form className={editing ? 'course-form editing' : 'course-form card'} onSubmit={handleSubmit} noValidate>
+      <div className="course-form-grid">
+        <FormField label="Course Title" id={`${idPrefix}-title`} error={errors.title}>
           <input type="text" placeholder="Saving for a Home" {...fieldProps('title')} />
         </FormField>
-        <FormField label="Instructor" id="course-instructor" error={errors.instructor}>
+        <FormField label="Instructor" id={`${idPrefix}-instructor`} error={errors.instructor}>
           <input type="text" placeholder="Jane Doe, CFP" {...fieldProps('instructor')} />
         </FormField>
-        <FormField label="Category" id="course-category" error={errors.category}>
+        <FormField label="Category" id={`${idPrefix}-category`} error={errors.category}>
           <select {...fieldProps('category')}>
             <option value="" disabled>Choose a category</option>
             {CATEGORIES.map((category) => (
@@ -109,7 +126,7 @@ function AddCourseForm({ onCourseAdded }) {
             ))}
           </select>
         </FormField>
-        <FormField label="Level" id="course-level" error={errors.level}>
+        <FormField label="Level" id={`${idPrefix}-level`} error={errors.level}>
           <select {...fieldProps('level')}>
             <option value="" disabled>Choose a level</option>
             {LEVELS.map((level) => (
@@ -117,29 +134,32 @@ function AddCourseForm({ onCourseAdded }) {
             ))}
           </select>
         </FormField>
-        <FormField label="Course Length" id="course-duration" error={errors.duration} hint="Hours and minutes, like 2h 30m">
+        <FormField label="Course Length" id={`${idPrefix}-duration`} error={errors.duration} hint="Hours and minutes, like 2h 30m">
           <input type="text" placeholder="2h 30m" {...fieldProps('duration')} />
         </FormField>
-        <FormField label="Number of Lessons" id="course-lessons" error={errors.lessons} hint="From 1 to 50">
+        <FormField label="Number of Lessons" id={`${idPrefix}-lessons`} error={errors.lessons} hint="From 1 to 50">
           <input type="number" min="1" max="50" step="1" placeholder="12" {...fieldProps('lessons')} />
         </FormField>
       </div>
 
       <FormField
         label="Description"
-        id="course-description"
+        id={`${idPrefix}-description`}
         error={errors.description}
         hint={`${course.description.trim().length} / 200 characters`}
       >
         <textarea placeholder="What will learners be able to do after this course?" {...fieldProps('description')}></textarea>
       </FormField>
 
-      <div className="add-course-form-bottom">
-        <button type="submit" className="btn btn-gold" disabled={sending}>
-          {sending ? 'Adding...' : 'Add Course'}
+      <div className="course-form-bottom">
+        <button type="submit" className={editing ? 'btn btn-navy' : 'btn btn-gold'} disabled={sending}>
+          {sending ? 'Saving...' : editing ? 'Save Changes' : 'Add Course'}
         </button>
+        {onCancel && (
+          <button type="button" className="btn btn-outline-dark" onClick={onCancel} disabled={sending}>Cancel</button>
+        )}
         {status && (
-          <p className={`add-course-form-status ${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>
+          <p className={`course-form-status ${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>
             {status.text}
           </p>
         )}
@@ -148,4 +168,4 @@ function AddCourseForm({ onCourseAdded }) {
   )
 }
 
-export default AddCourseForm
+export default CourseForm

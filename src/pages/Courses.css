@@ -59,6 +59,30 @@
     }
 }
 
+/* Delete Message */
+.courses .courses-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background-color: #E7F4EA;
+    border-radius: 8px;
+    color: #1E6B34;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+}
+
+.courses .courses-notice button {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
 /* Course Grid */
 .courses .courses-grid {
     display: grid;
