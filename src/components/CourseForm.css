@@ -13,6 +13,28 @@
     min-height: 120px;
 }
 
+/* Picture */
+.course-form .course-form-picture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.course-form .course-form-preview {
+    width: 140px;
+    height: 90px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.course-form .course-form-picture input {
+    flex: 1;
+    min-width: 200px;
+    cursor: pointer;
+}
+
 .course-form .course-form-bottom {
     display: flex;
     flex-wrap: wrap;

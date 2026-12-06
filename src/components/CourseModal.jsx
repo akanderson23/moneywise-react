@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CheckList from './CheckList'
+import CourseImage from './CourseImage'
 import CourseForm from './CourseForm'
 import { SERVER_URL } from '../courseOptions'
 import './CourseModal.css'
 
 // shows a course's details, and lets the user edit or delete it
-function CourseModal({ course, image, onClose, onUpdated, onDeleted }) {
+function CourseModal({ course, onClose, onUpdated, onDeleted }) {
   const [mode, setMode] = useState('view')
   const [message, setMessage] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -85,7 +86,7 @@ function CourseModal({ course, image, onClose, onUpdated, onDeleted }) {
           </div>
         ) : (
           <>
-            <img src={image} alt="" className="course-modal-image" />
+            <CourseImage course={course} className="course-modal-image" />
 
             <div className="course-modal-body">
               {message && (

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FormField from './FormField'
-import { SERVER_URL, CATEGORIES, LEVELS } from '../courseOptions'
+import CourseImage from './CourseImage'
+import { SERVER_URL, CATEGORIES, LEVELS, IMAGE_TYPES, MAX_IMAGE_SIZE } from '../courseOptions'
 import './CourseForm.css'
 
 const emptyCourse = {
@@ -13,7 +14,7 @@ const emptyCourse = {
   description: '',
 }
 
-// only the fields the form edits (the server sets _id and img_name)
+// only the fields the form edits (the picture is kept separately)
 const formValues = (course) => ({
   title: course.title,
   category: course.category,
@@ -24,8 +25,8 @@ const formValues = (course) => ({
   description: course.description,
 })
 
-// same rules as the joi schema on the server
-const validate = (course) => {
+// same rules as the server (a picture is only optional when editing)
+const validate = (course, picture, editing) => {
   const errors = {}
   const title = course.title.trim()
   const instructor = course.instructor.trim()
@@ -39,6 +40,9 @@ const validate = (course) => {
   if (!/^\d{1,2}h [0-5]\dm$/.test(course.duration.trim())) errors.duration = 'Use hours and minutes, like 2h 30m.'
   if (course.lessons === '' || !Number.isInteger(lessons) || lessons < 1 || lessons > 50) errors.lessons = 'Lessons must be a whole number from 1 to 50.'
   if (description.length < 10 || description.length > 200) errors.description = 'Description must be 10 to 200 characters.'
+  if (!picture && !editing) errors.img = 'Choose a picture.'
+  if (picture && picture.size > MAX_IMAGE_SIZE) errors.img = 'The picture must be 5 MB or smaller.'
+  if (picture && !IMAGE_TYPES.includes(picture.type)) errors.img = 'The picture must be a JPG, PNG, WebP, or GIF.'
 
   return errors
 }
@@ -46,9 +50,16 @@ const validate = (course) => {
 // adds a new course, or edits one when a course is passed in
 function CourseForm({ course: editing, onSaved, onCancel }) {
   const [course, setCourse] = useState(editing ? formValues(editing) : emptyCourse)
+  const [picture, setPicture] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState(null)
   const [sending, setSending] = useState(false)
+
+  const pictureInput = useRef(null)
+
+  // free the old preview when it changes or the form closes
+  useEffect(() => () => URL.revokeObjectURL(preview), [preview])
 
   // the add form and an edit form can be on the page together, so ids need a prefix
   const idPrefix = editing ? `edit-${editing._id}` : 'add'
@@ -61,9 +72,18 @@ function CourseForm({ course: editing, onSaved, onCancel }) {
     setStatus(null)
   }
 
+  // remember the chosen picture and show a preview of it
+  const handlePicture = (e) => {
+    const file = e.target.files[0] || null
+    setPicture(file)
+    setPreview(file && IMAGE_TYPES.includes(file.type) ? URL.createObjectURL(file) : null)
+    setErrors({ ...errors, img: undefined })
+    setStatus(null)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    const newErrors = validate(course)
+    const newErrors = validate(course, picture, editing)
     setErrors(newErrors)
 
     if (Object.keys(newErrors).length > 0) {
@@ -74,11 +94,15 @@ function CourseForm({ course: editing, onSaved, onCancel }) {
     setSending(true)
     setStatus({ type: 'sending', text: editing ? 'Saving your changes...' : 'Adding your course...' })
 
+    // form data can carry the picture along with the text fields
+    const formData = new FormData()
+    Object.entries(course).forEach(([name, value]) => formData.append(name, value))
+    if (picture) formData.append('img', picture)
+
     try {
       const response = await fetch(editing ? `${SERVER_URL}/api/courses/${editing._id}` : `${SERVER_URL}/api/courses`, {
         method: editing ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...course, lessons: Number(course.lessons) }),
+        body: formData,
       })
       const result = await response.json()
 
@@ -86,6 +110,9 @@ function CourseForm({ course: editing, onSaved, onCancel }) {
         onSaved(result.course)
         if (!editing) {
           setCourse(emptyCourse)
+          setPicture(null)
+          setPreview(null)
+          pictureInput.current.value = ''
           setStatus({ type: 'success', text: `"${result.course.title}" was added to the catalog above.` })
         }
       } else {
@@ -149,6 +176,28 @@ function CourseForm({ course: editing, onSaved, onCancel }) {
         hint={`${course.description.trim().length} / 200 characters`}
       >
         <textarea placeholder="What will learners be able to do after this course?" {...fieldProps('description')}></textarea>
+      </FormField>
+
+      <FormField
+        label="Course Picture"
+        id={`${idPrefix}-img`}
+        error={errors.img}
+        hint={editing ? 'Leave this empty to keep the current picture. JPG, PNG, WebP, or GIF up to 5 MB.' : 'JPG, PNG, WebP, or GIF up to 5 MB'}
+      >
+        <div className="course-form-picture">
+          {preview && <img src={preview} alt="Preview of the new course" className="course-form-preview" />}
+          {!preview && editing && <CourseImage course={editing} className="course-form-preview" />}
+          <input
+            type="file"
+            id={`${idPrefix}-img`}
+            name="img"
+            accept={IMAGE_TYPES.join(',')}
+            onChange={handlePicture}
+            ref={pictureInput}
+            aria-invalid={errors.img ? true : undefined}
+            aria-describedby={errors.img ? `${idPrefix}-img-error` : undefined}
+          />
+        </div>
       </FormField>
 
       <div className="course-form-bottom">

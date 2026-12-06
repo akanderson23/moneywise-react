@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import PageHero from '../components/PageHero'
 import SectionTitle from '../components/SectionTitle'
 import CourseCard from '../components/CourseCard'
@@ -19,6 +19,7 @@ function Courses() {
   const [searchText, setSearchText] = useState('')
   const [openCourse, setOpenCourse] = useState(null)
   const [notice, setNotice] = useState(null)
+  const noticeBox = useRef(null)
 
   // pull the course list from the server when the page opens
   useEffect(() => {
@@ -36,6 +37,11 @@ function Courses() {
 
     getCourses()
   }, [])
+
+  // the deleted card may be far down the page, so bring the message into view
+  useEffect(() => {
+    if (notice) noticeBox.current.scrollIntoView({ block: 'center' })
+  }, [notice])
 
   // a new course goes into state, so the grid updates right away
   const addCourse = (course) => {
@@ -63,8 +69,6 @@ function Courses() {
   }
 
   const closeCourse = useCallback(() => setOpenCourse(null), [])
-
-  const courseImage = (course) => `${SERVER_URL}/${course.img_name}`
 
   const showingCourses = courses.filter((course) => {
     const matchesCategory = selectedCategory === 'All' || course.category === selectedCategory
@@ -119,7 +123,7 @@ function Courses() {
           )}
 
           {notice && (
-            <div className="courses-notice" role="status">
+            <div className="courses-notice" role="status" ref={noticeBox}>
               <p>{notice}</p>
               <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">&times;</button>
             </div>
@@ -133,14 +137,7 @@ function Courses() {
             {showingCourses.map((course) => (
               <CourseCard
                 key={course._id}
-                title={course.title}
-                category={course.category}
-                instructor={course.instructor}
-                duration={course.duration}
-                lessons={course.lessons}
-                level={course.level}
-                description={course.description}
-                image={courseImage(course)}
+                course={course}
                 onSelect={() => openDetails(course)}
               />
             ))}
@@ -171,7 +168,6 @@ function Courses() {
       {openCourse && (
         <CourseModal
           course={openCourse}
-          image={courseImage(openCourse)}
           onClose={closeCourse}
           onUpdated={updateCourse}
           onDeleted={removeCourse}

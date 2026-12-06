@@ -1,10 +1,13 @@
+import CourseImage from './CourseImage'
 import './CourseCard.css'
 
-function CourseCard({ title, category, instructor, duration, lessons, level, description, image, onSelect }) {
+function CourseCard({ course, onSelect }) {
+  const { title, category, instructor, duration, lessons, level, description } = course
+
   return (
     <div className="course-card">
       <button type="button" className="course-card-image-button" onClick={onSelect} tabIndex={-1} aria-hidden="true">
-        <img src={image} alt="" className="course-card-image" />
+        <CourseImage course={course} className="course-card-image" />
       </button>
       <div className="course-card-info">
         <div className="course-card-top">
